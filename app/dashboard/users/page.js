@@ -1,17 +1,119 @@
-
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LangProvider";
 import { api, useData } from "@/components/client";
 import { Form, Table, Badge, Loading, ErrorBox } from "@/components/ui";
+
+const MAX_IMAGE = 5 * 1024 * 1024; // 5MB
+
+// FormData (file ke saath) bhejne ke liye. JSON wala api() file nahi bhej sakta.
+async function sendForm(url, method, formData) {
+  const res = await fetch(url, { method, body: formData }); // Content-Type browser khud lagata hai
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || data.message || data.code || "server_error");
+  return data;
+}
+
+function Avatar({ src, name, size = "h-10 w-10" }) {
+  return src ? (
+    <img
+      src={src}
+      alt={name || ""}
+      className={`${size} shrink-0 rounded-full border border-gray-200 object-cover`}
+    />
+  ) : (
+    <span
+      className={`${size} flex shrink-0 items-center justify-center rounded-full bg-emerald-100 font-bold text-emerald-700`}
+    >
+      {(name || "?").trim().charAt(0)}
+    </span>
+  );
+}
+
+// Photo chunne + preview wala chhota component
+function PhotoPicker({ file, onChange }) {
+  const ref = useRef(null);
+  const [preview, setPreview] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!file) {
+      setPreview("");
+      if (ref.current) ref.current.value = "";
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  function pick(e) {
+    const f = e.target.files?.[0];
+    setError("");
+    if (!f) return;
+    if (!f.type.startsWith("image/")) {
+      setError("Sirf image file chunein (JPG, PNG, WEBP)");
+      e.target.value = "";
+      return;
+    }
+    if (f.size > MAX_IMAGE) {
+      setError("Image 5MB se choti honi chahiye");
+      e.target.value = "";
+      return;
+    }
+    onChange(f);
+  }
+
+  return (
+    <div className="mb-5 flex items-center gap-4">
+      <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-300 bg-gray-100">
+        {preview ? (
+          <img src={preview} alt="Teacher" className="h-full w-full object-cover" />
+        ) : (
+          <span className="text-xs text-gray-400">📷</span>
+        )}
+      </div>
+      <div className="space-y-2">
+        <label htmlFor="teacherImage" className="block text-sm font-medium text-gray-700">
+          Photo / تصویر (Optional)
+        </label>
+        <input
+          ref={ref}
+          id="teacherImage"
+          type="file"
+          accept="image/*"
+          onChange={pick}
+          className="block text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-600 file:px-3 file:py-2 file:text-white hover:file:bg-emerald-700"
+        />
+        {file && (
+          <button type="button" className="btn ghost" onClick={() => onChange(null)}>
+            Remove / ہٹائیں
+          </button>
+        )}
+        {error && <p className="text-sm text-red-600">{error}</p>}
+      </div>
+    </div>
+  );
+}
 
 export default function Users() {
   const { t } = useLang();
   const { data, error, reload } = useData("/api/users");
   const [actionError, setActionError] = useState("");
   const [showModal, setShowModal] = useState(false);
-
+  const [imageFile, setImageFile] = useState(null);
+  console.log("Users data:", data, "Error:", error);
   if (!data) return <Loading error={error} />;
+
+  function openModal() {
+    setImageFile(null);
+    setShowModal(true);
+  }
+
+  function closeModal() {
+    setShowModal(false);
+    setImageFile(null);
+  }
 
   async function toggle(u) {
     try {
@@ -23,6 +125,16 @@ export default function Users() {
     }
   }
 
+  async function addTeacher(v) {
+    const fd = new FormData();
+    Object.entries(v).forEach(([k, val]) => fd.append(k, val ?? ""));
+    if (imageFile) fd.append("image", imageFile);
+
+    await sendForm("/api/users", "POST", fd); // error aaye to Form khud dikhayega
+    await reload();
+    closeModal();
+  }
+
   return (
     <div className="space-y-6">
 
@@ -31,7 +143,7 @@ export default function Users() {
         <h2 className="text-xl font-bold">Teachers</h2>
 
         <button
-          onClick={() => setShowModal(true)}
+          onClick={openModal}
           className="rounded-lg bg-emerald-600 px-5 py-2.5 text-white hover:bg-emerald-700 transition"
         >
           + Add Teacher
@@ -43,10 +155,11 @@ export default function Users() {
 
       {/* Table */}
       <Table
-        heads={["name", "phone", "email", "status", "actions"]}
+        heads={["photo", "name", "phone", "email", "status", "actions"]}
         rows={data.users.map((u) => ({
           key: u.id,
           cells: [
+            <Avatar key="img" src={u.image} name={u.name} />,
             u.name,
             <bdi key="p" dir="ltr">{u.phone}</bdi>,
             u.email,
@@ -66,7 +179,7 @@ export default function Users() {
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
 
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
 
             <div className="mb-6 flex items-center justify-between">
               <h3 className="text-xl font-bold text-gray-800">
@@ -74,20 +187,19 @@ export default function Users() {
               </h3>
 
               <button
-                onClick={() => setShowModal(false)}
+                type="button"
+                onClick={closeModal}
                 className="text-2xl text-gray-500 hover:text-red-500"
               >
                 &times;
               </button>
             </div>
 
+            <PhotoPicker file={imageFile} onChange={setImageFile} />
+
             <Form
               submitLabel="save"
-              onSubmit={async (v) => {
-                await api("/api/users", "POST", v);
-                await reload();
-                setShowModal(false);
-              }}
+              onSubmit={addTeacher}
               fields={[
                 { name: "name", label: "name" },
                 { name: "phone", label: "phone", type: "tel", ltr: true },

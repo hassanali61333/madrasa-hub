@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLang } from "./LangProvider";
 import { useUser } from "./Shell";
 import { api, useData } from "./client";
@@ -8,6 +8,8 @@ import { Table, Loading, ErrorBox } from "./ui";
 // ---------- Fields (schema ki keys), sections mein ----------
 const f = (name, label, type = "text", extra = {}) => ({ name, label, type, ...extra });
 const req = { required: true };
+
+const MAX_IMAGE = 5 * 1024 * 1024; // 5MB
 
 const sections = [
   {
@@ -137,11 +139,57 @@ function validate(v) {
   return errors;
 }
 
+// FormData (file ke saath) server ko bhejne ke liye.
+// JSON wala api() file nahi bhej sakta, isliye yeh alag helper hai.
+async function sendForm(url, method, formData) {
+  const res = await fetch(url, { method, body: formData }); // Content-Type browser khud lagata hai
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || data.message || data.code || "server_error");
+  return data;
+}
+
 function StudentForm({ student, classId, classOptions, error, onSubmit, onCancel }) {
   const { t } = useLang();
   const [values, setValues] = useState(() => toValues(student, classId));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+
+  // ---------- Photo ----------
+  const fileRef = useRef(null);
+  const [imageFile, setImageFile] = useState(null);
+  const [preview, setPreview] = useState(student?.image || "");
+  const [imageError, setImageError] = useState("");
+
+  useEffect(() => {
+    if (!imageFile) return;
+    const url = URL.createObjectURL(imageFile);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imageFile]);
+
+  function pickImage(e) {
+    const file = e.target.files?.[0];
+    setImageError("");
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setImageError("Sirf image file chunein (JPG, PNG, WEBP)");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > MAX_IMAGE) {
+      setImageError("Image 5MB se choti honi chahiye");
+      e.target.value = "";
+      return;
+    }
+    setImageFile(file);
+  }
+
+  function clearImage() {
+    setImageFile(null);
+    setImageError("");
+    setPreview(student?.image || "");
+    if (fileRef.current) fileRef.current.value = "";
+  }
 
   function change(field, raw) {
     let value = raw;
@@ -162,7 +210,8 @@ function StudentForm({ student, classId, classOptions, error, onSubmit, onCancel
     }
     setSaving(true);
     try {
-      await onSubmit(Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.trim()])));
+      const clean = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.trim()]));
+      await onSubmit(clean, imageFile);
     } catch {
       setSaving(false); // error parent dikhata hai
     }
@@ -211,6 +260,42 @@ function StudentForm({ student, classId, classOptions, error, onSubmit, onCancel
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
+      {/* Photo */}
+      <section className="overflow-hidden rounded-xl border border-gray-200">
+        <h4 className="flex items-center gap-2 border-b-2 border-emerald-600 bg-emerald-50 px-4 py-3 font-bold text-emerald-900">
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-sm text-white">
+            📷
+          </span>
+          Photo / تصویر (Optional)
+        </h4>
+        <div className="flex flex-wrap items-center gap-4 p-4">
+          <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-300 bg-gray-100">
+            {preview ? (
+              <img src={preview} alt="Student" className="h-full w-full object-cover" />
+            ) : (
+              <span className="text-xs text-gray-400">No photo</span>
+            )}
+          </div>
+          <div className="space-y-2">
+            <input
+              ref={fileRef}
+              id="image"
+              type="file"
+              accept="image/*"
+              onChange={pickImage}
+              className="block text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-600 file:px-3 file:py-2 file:text-white hover:file:bg-emerald-700"
+            />
+            <p className="text-xs text-gray-500">JPG / PNG / WEBP, 5MB tak</p>
+            {imageFile && (
+              <button type="button" className="btn ghost" onClick={clearImage}>
+                Remove / ہٹائیں
+              </button>
+            )}
+            {imageError && <p className="text-sm text-red-600">{imageError}</p>}
+          </div>
+        </div>
+      </section>
+
       {sections.map((section, i) => (
         <section key={section.title} className="overflow-hidden rounded-xl border border-gray-200">
           <h4 className="flex items-center gap-2 border-b-2 border-emerald-600 bg-emerald-50 px-4 py-3 font-bold text-emerald-900">
@@ -290,7 +375,6 @@ export default function Students({ fixedClassId }) {
   async function openEdit(row) {
     try {
       const { student } = await api(`/api/students/${row.id}`, "GET");
-      console.log("Editing student:", student);
       const classId = row.classId || student.classRoom?._id || student.classRoom?.id;
       setActionError("");
       setEditing({ ...student, id: row.id, classId });
@@ -305,12 +389,16 @@ export default function Students({ fixedClassId }) {
     setEditing(null);
   }
 
-  async function save(values) {
+  async function save(values, imageFile) {
+    const fd = new FormData();
+    Object.entries(values).forEach(([k, v]) => fd.append(k, v));
+    if (imageFile) fd.append("image", imageFile);
+
     try {
-      await api(
+      await sendForm(
         editing ? `/api/students/${editing.id}` : "/api/students",
         editing ? "PATCH" : "POST",
-        values
+        fd
       );
       closeModal();
       setActionError("");
@@ -393,28 +481,42 @@ export default function Students({ fixedClassId }) {
       {/* Students Table */}
       <Table
         heads={[
+          "photo",
           "rollNo",
           "studentName",
           "fatherName",
           "class",
           "teacher",
           "phone",
-          "address",
-          "admissionFee",
+       
           "monthlyFee",
           ...(isAdmin ? ["actions"] : []),
         ]}
         rows={shown.map((s) => ({
           key: s.id,
           cells: [
+            s.image ? (
+              <img
+                key="img"
+                src={s.image}
+                alt={s.name}
+                className="h-10 w-10 rounded-full border border-gray-200 object-cover"
+              />
+            ) : (
+              <span
+                key="img"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 font-bold text-emerald-700"
+              >
+                {(s.name || "?").trim().charAt(0)}
+              </span>
+            ),
             s.rollNo,
             s.name,
             s.fatherName,
             s.className,
             s.teacherName,
             <bdi key="p" dir="ltr">{s.contactNumber || "—"}</bdi>,
-            s.currentCompleteAddress,
-            <bdi key="af" dir="ltr">{s.admissionFee ?? "—"}</bdi>,
+          
             <bdi key="mf" dir="ltr">{s.monthlyFee ?? "—"}</bdi>,
             ...(isAdmin
               ? [

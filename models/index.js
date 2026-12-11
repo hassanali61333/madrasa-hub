@@ -16,6 +16,15 @@ const madrasaSchema = new Schema(
 
 const userSchema = new Schema(
   {
+    image: {
+  type: String,
+  default: "",
+},
+
+imageId: {
+  type: String,
+  default: "",
+},
     name: must,
     phone: must,
     email: { ...must, unique: true, lowercase: true },
@@ -103,6 +112,8 @@ const admissionSchema = new Schema(
 
 const studentSchema = new Schema(
   {
+    image: { type: String, default: "" },
+imageId: { type: String, default: "" },
    admissionFee: { type: Number, min: 0, required: true },
 monthlyFee:   { type: Number, min: 0, required: true },
     madrasa: ref("Madrasa"),
