@@ -1,18 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LangProvider";
-import { api, useData } from "@/components/client";
-import { Form, Table, Badge, Loading, ErrorBox } from "@/components/ui";
+import { Form, Table, Badge, Loading } from "@/components/ui";
+import { useService } from "@/hooks/mydone.js";
+import { userService } from "@/services/apiservice";
 
 const MAX_IMAGE = 5 * 1024 * 1024; // 5MB
-
-// FormData (file ke saath) bhejne ke liye. JSON wala api() file nahi bhej sakta.
-async function sendForm(url, method, formData) {
-  const res = await fetch(url, { method, body: formData }); // Content-Type browser khud lagata hai
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || data.message || data.code || "server_error");
-  return data;
-}
 
 function Avatar({ src, name, size = "h-10 w-10" }) {
   return src ? (
@@ -31,7 +24,7 @@ function Avatar({ src, name, size = "h-10 w-10" }) {
 }
 
 // Photo chunne + preview wala chhota component
-function PhotoPicker({ file, onChange }) {
+function PhotoPicker({ file, current, onChange }) {
   const ref = useRef(null);
   const [preview, setPreview] = useState("");
   const [error, setError] = useState("");
@@ -67,8 +60,8 @@ function PhotoPicker({ file, onChange }) {
   return (
     <div className="mb-5 flex items-center gap-4">
       <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-300 bg-gray-100">
-        {preview ? (
-          <img src={preview} alt="Teacher" className="h-full w-full object-cover" />
+        {preview || current ? (
+          <img src={preview || current} alt="Teacher" className="h-full w-full object-cover" />
         ) : (
           <span className="text-xs text-gray-400">📷</span>
         )}
@@ -98,26 +91,35 @@ function PhotoPicker({ file, onChange }) {
 
 export default function Users() {
   const { t } = useLang();
-  const { data, error, reload } = useData("/api/users");
+  const { data, error, reload } = useService(() => userService.list());
   const [actionError, setActionError] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [imageFile, setImageFile] = useState(null);
-  console.log("Users data:", data, "Error:", error);
+  const [editing, setEditing] = useState(null); // null = naya teacher
   if (!data) return <Loading error={error} />;
 
   function openModal() {
+    setEditing(null);
     setImageFile(null);
+    setShowModal(true);
+  }
+
+  function openEdit(u) {
+    setEditing(u);
+    setImageFile(null);
+    setActionError("");
     setShowModal(true);
   }
 
   function closeModal() {
     setShowModal(false);
+    setEditing(null);
     setImageFile(null);
   }
 
   async function toggle(u) {
     try {
-      await api(`/api/users/${u.id}`, "PATCH", { enabled: !u.enabled });
+      await userService.update(u.id, { enabled: !u.enabled });
       setActionError("");
       await reload();
     } catch (e) {
@@ -125,12 +127,15 @@ export default function Users() {
     }
   }
 
-  async function addTeacher(v) {
+  async function saveTeacher(v) {
     const fd = new FormData();
     Object.entries(v).forEach(([k, val]) => fd.append(k, val ?? ""));
     if (imageFile) fd.append("image", imageFile);
 
-    await sendForm("/api/users", "POST", fd); // error aaye to Form khud dikhayega
+    // error aaye to Form khud dikhayega
+    if (editing) await userService.update(editing.id, fd);
+    else await userService.create(fd);
+
     await reload();
     closeModal();
   }
@@ -151,11 +156,15 @@ export default function Users() {
       </div>
 
       {/* Error */}
-      <ErrorBox code={actionError} />
+      {(actionError || error) && (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          {actionError || error}
+        </p>
+      )}
 
       {/* Table */}
       <Table
-        heads={["photo", "name", "phone", "email", "status", "actions"]}
+        heads={["photo", "name", "phone", "email", "salary", "status", "actions"]}
         rows={data.users.map((u) => ({
           key: u.id,
           cells: [
@@ -163,14 +172,19 @@ export default function Users() {
             u.name,
             <bdi key="p" dir="ltr">{u.phone}</bdi>,
             u.email,
+            <bdi key="s" dir="ltr">Rs {(u.salary || 0).toLocaleString("en-PK")}</bdi>,
             <Badge key="b" on={u.enabled} />,
-            <button
-              key="a"
-              className={"btn " + (u.enabled ? "danger" : "")}
-              onClick={() => toggle(u)}
-            >
-              {t(u.enabled ? "disable" : "enable")}
-            </button>,
+            <div className="row" key="a">
+              <button className="btn ghost" onClick={() => openEdit(u)}>
+                {t("edit")}
+              </button>
+              <button
+                className={"btn " + (u.enabled ? "danger" : "")}
+                onClick={() => toggle(u)}
+              >
+                {t(u.enabled ? "disable" : "enable")}
+              </button>
+            </div>,
           ],
         }))}
       />
@@ -183,7 +197,7 @@ export default function Users() {
 
             <div className="mb-6 flex items-center justify-between">
               <h3 className="text-xl font-bold text-gray-800">
-                Add Teacher
+                {editing ? "Edit Teacher" : "Add Teacher"}
               </h3>
 
               <button
@@ -195,17 +209,34 @@ export default function Users() {
               </button>
             </div>
 
-            <PhotoPicker file={imageFile} onChange={setImageFile} />
+            <PhotoPicker file={imageFile} current={editing?.image} onChange={setImageFile} />
 
             <Form
+              key={editing?.id || "new"}
+              initial={
+                editing
+                  ? {
+                      name: editing.name,
+                      phone: editing.phone,
+                      email: editing.email,
+                      salary: editing.salary,
+                    }
+                  : {}
+              }
               submitLabel="save"
-              onSubmit={addTeacher}
+              onSubmit={saveTeacher}
               fields={[
                 { name: "name", label: "name" },
                 { name: "phone", label: "phone", type: "tel", ltr: true },
                 { name: "email", label: "email", type: "email", ltr: true },
-                { name: "password", label: "password", type: "password", min: 8, ltr: true },
-                { name: "confirmPassword", label: "confirmPassword", type: "password", min: 8, ltr: true },
+                { name: "salary", label: "salary", type: "number", ltr: true },
+                // password sirf naya teacher banate waqt
+                ...(editing
+                  ? []
+                  : [
+                      { name: "password", label: "password", type: "password", min: 8, ltr: true },
+                      { name: "confirmPassword", label: "confirmPassword", type: "password", min: 8, ltr: true },
+                    ]),
               ]}
             />
 

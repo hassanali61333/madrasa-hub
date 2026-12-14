@@ -16,21 +16,15 @@ const madrasaSchema = new Schema(
 
 const userSchema = new Schema(
   {
-    image: {
-  type: String,
-  default: "",
-},
-
-imageId: {
-  type: String,
-  default: "",
-},
     name: must,
     phone: must,
     email: { ...must, unique: true, lowercase: true },
     password: { type: String, required: true, select: false },
     role: { type: String, enum: ["superadmin", "admin", "user"], required: true },
     madrasa: { type: Schema.Types.ObjectId, ref: "Madrasa", default: null, index: true },
+    salary: { type: Number, default: 0, min: 0 }, // nayi line
+    image: { type: String, default: "" },
+    imageId: { type: String, default: "" },
     enabled: { type: Boolean, default: true },
   },
   { timestamps: true }

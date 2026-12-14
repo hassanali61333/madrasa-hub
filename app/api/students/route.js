@@ -67,9 +67,18 @@ export const POST = handler(["admin"], async ({ req, user }) => {
     if (file.size > 5 * 1024 * 1024) {
       return Response.json({ message: "Image 5MB se choti honi chahiye" }, { status: 400 });
     }
-    const result = await uploadImage(file, "students");
+
+    try {
+        const result = await uploadImage(file, "students");
     image = result.secure_url;
     imageId = result.public_id;
+    }
+    catch (err) {
+      console.error(err);
+      return Response.json({ message: "Image upload failed" }, { status: 500 });
+    }
+
+  
   }
 
   await Student.init();

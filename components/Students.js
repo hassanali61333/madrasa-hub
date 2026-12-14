@@ -2,8 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "./LangProvider";
 import { useUser } from "./Shell";
-import { api, useData } from "./client";
 import { Table, Loading, ErrorBox } from "./ui";
+import { useService } from "@/hooks/mydone.js";
+import { classService, studentService } from "@/services/apiservice";
 
 // ---------- Fields (schema ki keys), sections mein ----------
 const f = (name, label, type = "text", extra = {}) => ({ name, label, type, ...extra });
@@ -137,15 +138,6 @@ function validate(v) {
   if (v.conditional === "conditional" && !v.conditionDetails.trim())
     errors.conditionDetails = "Shart ki tafseel likhein";
   return errors;
-}
-
-// FormData (file ke saath) server ko bhejne ke liye.
-// JSON wala api() file nahi bhej sakta, isliye yeh alag helper hai.
-async function sendForm(url, method, formData) {
-  const res = await fetch(url, { method, body: formData }); // Content-Type browser khud lagata hai
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || data.message || data.code || "server_error");
-  return data;
 }
 
 function StudentForm({ student, classId, classOptions, error, onSubmit, onCancel }) {
@@ -344,9 +336,10 @@ export default function Students({ fixedClassId }) {
   const [search, setSearch] = useState("");
   const [actionError, setActionError] = useState("");
 
-  const classes = useData("/api/classes");
-  const students = useData(
-    "/api/students" + (selected ? `?classId=${encodeURIComponent(selected)}` : "")
+  const classes = useService(() => classService.list());
+  const students = useService(
+    () => studentService.list(selected ? { classId: selected } : undefined),
+    selected // class badalne par dobara load
   );
 
   if (!classes.data || !students.data)
@@ -374,7 +367,7 @@ export default function Students({ fixedClassId }) {
   // Edit par poora purana record server se lao
   async function openEdit(row) {
     try {
-      const { student } = await api(`/api/students/${row.id}`, "GET");
+      const { student } = await studentService.getOne(row.id);
       const classId = row.classId || student.classRoom?._id || student.classRoom?.id;
       setActionError("");
       setEditing({ ...student, id: row.id, classId });
@@ -395,11 +388,9 @@ export default function Students({ fixedClassId }) {
     if (imageFile) fd.append("image", imageFile);
 
     try {
-      await sendForm(
-        editing ? `/api/students/${editing.id}` : "/api/students",
-        editing ? "PATCH" : "POST",
-        fd
-      );
+      // FormData ke liye axios Content-Type khud lagata hai
+      if (editing) await studentService.update(editing.id, fd);
+      else await studentService.create(fd);
       closeModal();
       setActionError("");
       await refresh();
@@ -412,7 +403,7 @@ export default function Students({ fixedClassId }) {
   async function remove(s) {
     if (!window.confirm(`${t("confirmDelete")} (${s.name})`)) return;
     try {
-      await api(`/api/students/${s.id}`, "DELETE");
+      await studentService.remove(s.id);
       setActionError("");
       await refresh();
     } catch (e) {
