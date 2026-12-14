@@ -6,7 +6,10 @@ import "@fontsource/noto-nastaliq-urdu/700.css";
 import "./globals.css";
 import LangProvider from "@/components/LangProvider";
 
-export const metadata = { title: "MadrasaHub", description: "Madrasa management system" };
+export const metadata = {
+  title: "MadrasaHub",
+  icons: { icon: "/logo.jpeg" },
+};
 
 export default async function RootLayout({ children }) {
   const lang = (await cookies()).get("lang")?.value === "ur" ? "ur" : "en";

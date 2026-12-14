@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useLang, LangToggle } from "./LangProvider";
 import { Form } from "./ui";
 import { api } from "./client";
-
+import Image from "next/image";
 export default function AuthCard({ mode }) {
   const { t } = useLang();
   const isLogin = mode === "login";
@@ -45,9 +45,14 @@ export default function AuthCard({ mode }) {
       <div className="relative z-10 w-full max-w-md rounded-2xl border border-white/20 bg-white/10 backdrop-blur-xl p-6 sm:p-8 shadow-2xl shadow-emerald-950/50">
         {/* Brand */}
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-3xl shadow-lg shadow-emerald-500/40">
-            🕌
-          </div>
+     <Image
+  src="/logo.jpeg"
+  alt={t("appName")}
+  width={96}
+  height={96}
+  priority
+  className="mx-auto mb-3 rounded-full object-cover"
+/>
           <h1 className="text-2xl font-extrabold tracking-tight text-white drop-shadow">
             {t("appName")}
           </h1>
@@ -55,28 +60,7 @@ export default function AuthCard({ mode }) {
         </div>
 
         {/* Tabs */}
-        <div className="mb-6 grid grid-cols-2 rounded-xl bg-black/20 p-1 text-sm font-semibold">
-          <Link
-            href="/login"
-            className={`rounded-lg py-2 text-center transition ${
-              isLogin
-                ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow"
-                : "text-emerald-100/70 hover:text-white"
-            }`}
-          >
-            {t("login")}
-          </Link>
-          <Link
-            href="/register"
-            className={`rounded-lg py-2 text-center transition ${
-              !isLogin
-                ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow"
-                : "text-emerald-100/70 hover:text-white"
-            }`}
-          >
-            {t("register")}
-          </Link>
-        </div>
+       
 
         {/* Form */}
         <div className="text-white [&_input]:rounded-xl [&_input]:border-white/20 [&_input]:bg-white/10 [&_input]:text-white [&_input]:placeholder-white/40 [&_input]:backdrop-blur [&_input:focus]:border-emerald-400 [&_input:focus]:ring-emerald-400/40 [&_label]:text-emerald-50/90 [&_button]:rounded-xl [&_button]:bg-gradient-to-r [&_button]:from-emerald-500 [&_button]:to-teal-500 [&_button]:font-bold [&_button]:text-white [&_button]:shadow-lg [&_button]:shadow-emerald-500/40 [&_button:hover]:brightness-110">
