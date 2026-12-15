@@ -7,7 +7,11 @@ const instance = axios.create({
 
 instance.interceptors.response.use(
   (res) => res.data,
-  (err) => Promise.reject(new Error(err.response?.data?.error || "server"))
+  (err) => {
+    // session khatam ya access band: login page par bhejo
+    if (err.response?.status === 401) window.location.href = "/login";
+    return Promise.reject(new Error(err.response?.data?.error || "server"));
+  }
 );
 
 export default instance;

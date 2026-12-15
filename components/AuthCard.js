@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 import { useLang, LangToggle } from "./LangProvider";
 import { Form } from "./ui";
 import { api } from "./client";
-import Image from "next/image";
+
 export default function AuthCard({ mode }) {
   const { t } = useLang();
   const isLogin = mode === "login";
@@ -30,60 +31,57 @@ export default function AuthCard({ mode }) {
   }
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center overflow-hidden bg-gradient-to-br from-emerald-900 via-teal-900 to-green-950 px-4 py-10">
-      {/* Decorative blurred circles */}
-      <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-emerald-500/30 blur-3xl" />
-      <div className="absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-teal-400/20 blur-3xl" />
-      <div className="absolute top-1/2 left-1/3 h-40 w-40 rounded-full bg-green-300/10 blur-2xl" />
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-orange-50 via-white to-orange-100 px-4 py-20">
+      {/* Orange circles */}
+      <div className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-orange-400/30 blur-3xl" />
+      <div className="absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-amber-300/40 blur-3xl" />
 
-      {/* Lang toggle top-right */}
-      <div className="absolute top-4 right-4 z-20 rounded-full bg-white/10 backdrop-blur-md p-1 border border-white/20">
+      {/* Language toggle */}
+      <div className="absolute end-4 top-4 z-20 [&_.lang]:border-orange-500 [&_.lang_button]:text-orange-700 [&_.lang_button.on]:bg-orange-700 [&_.lang_button.on]:text-white">
         <LangToggle />
       </div>
 
       {/* Card */}
-      <div className="relative z-10 w-full max-w-md rounded-2xl border border-white/20 bg-white/10 backdrop-blur-xl p-6 sm:p-8 shadow-2xl shadow-emerald-950/50">
-        {/* Brand */}
-        <div className="mb-6 text-center">
-     <Image
-  src="/logo.jpeg"
-  alt={t("appName")}
-  width={96}
-  height={96}
-  priority
-  className="mx-auto mb-3 rounded-full object-cover"
-/>
-          <h1 className="text-2xl font-extrabold tracking-tight text-white drop-shadow">
-            {t("appName")}
-          </h1>
-          <p className="mt-1 text-sm text-emerald-100/80">{t("tagline")}</p>
-        </div>
+      <div className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl border border-orange-100 bg-white shadow-2xl shadow-orange-500/20">
+        <div className="h-2 bg-gradient-to-r from-orange-600 via-orange-500 to-amber-400" />
 
-        {/* Tabs */}
-       
+        <div className="p-6 sm:p-8">
+          {/* Brand */}
+          <div className="mb-6 text-center">
+            <Image
+              src="/logo.jpeg"
+              alt={t("appName")}
+              width={96}
+              height={96}
+              priority
+              className="mx-auto mb-3 rounded-full border-4 border-orange-500 object-cover shadow-lg shadow-orange-500/30"
+            />
+            <h1 className="m-0 text-2xl font-extrabold text-orange-700">{t("appName")}</h1>
+            <p className="mt-1 text-sm text-gray-500">{t("tagline")}</p>
+          </div>
 
-        {/* Form */}
-        <div className="text-white [&_input]:rounded-xl [&_input]:border-white/20 [&_input]:bg-white/10 [&_input]:text-white [&_input]:placeholder-white/40 [&_input]:backdrop-blur [&_input:focus]:border-emerald-400 [&_input:focus]:ring-emerald-400/40 [&_label]:text-emerald-50/90 [&_button]:rounded-xl [&_button]:bg-gradient-to-r [&_button]:from-emerald-500 [&_button]:to-teal-500 [&_button]:font-bold [&_button]:text-white [&_button]:shadow-lg [&_button]:shadow-emerald-500/40 [&_button:hover]:brightness-110">
-          <Form
-            fields={fields}
-            submitLabel={isLogin ? "login" : "register"}
-            onSubmit={submit}
-          />
-        </div>
+          {/* Form */}
+          <div className="[&_.btn]:w-full [&_.btn]:rounded-xl [&_.btn]:border-0 [&_.btn]:bg-gradient-to-r [&_.btn]:from-orange-700 [&_.btn]:to-orange-600 [&_.btn]:py-2.5 [&_.btn]:font-bold [&_.btn]:shadow-lg [&_.btn]:shadow-orange-500/40 [&_.btn:hover]:brightness-110 [&_.form]:grid-cols-1 [&_input:focus]:border-orange-500 [&_input:focus]:outline-none [&_input:focus]:ring-4 [&_input:focus]:ring-orange-500/20 [&_input]:rounded-xl [&_input]:border-orange-200 [&_input]:bg-orange-50/40 [&_label]:font-medium [&_label]:text-gray-700">
+            <Form
+              fields={fields}
+              submitLabel={isLogin ? "login" : "register"}
+              onSubmit={submit}
+            />
+          </div>
 
-        {/* Footer link */}
-        <div className="mt-5 text-center text-sm text-emerald-100/80">
-          <Link
-            href={isLogin ? "/register" : "/login"}
-            className="font-semibold text-emerald-300 hover:text-emerald-200 hover:underline underline-offset-4"
-          >
-            {t(isLogin ? "noAccount" : "haveAccount")}
-          </Link>
+          {/* No register button on the login page */}
+          {!isLogin && (
+            <div className="mt-5 text-center text-sm">
+              <Link href="/login" className="font-semibold text-orange-700 underline-offset-4 hover:underline">
+                {t("haveAccount")}
+              </Link>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Bottom note */}
-      <p className="absolute bottom-3 text-xs text-emerald-100/50">
+      <p className="relative z-10 mt-6 text-center text-xs text-orange-900/60">
         © {new Date().getFullYear()} {t("appName")} — All rights reserved
       </p>
     </div>

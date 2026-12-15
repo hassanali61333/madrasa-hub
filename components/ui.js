@@ -4,7 +4,11 @@ import { useLang } from "./LangProvider";
 
 export function ErrorBox({ code }) {
   const { t } = useLang();
-  return code ? <p className="error" role="alert">{t("err_" + code)}</p> : null;
+  if (!code) return null;
+  const key = "err_" + code;
+  const text = t(key);
+  // translation na ho to asal message dikhao
+  return <p className="error" role="alert">{text === key ? code : text}</p>;
 }
 
 export function Form({ fields, initial = {}, submitLabel, onSubmit, onCancel }) {

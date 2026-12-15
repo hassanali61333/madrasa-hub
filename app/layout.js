@@ -1,13 +1,11 @@
 import { cookies } from "next/headers";
-// app/layout.js
-import "./globals.css";   // 👈 yeh line zaroori
 import "@fontsource/noto-nastaliq-urdu/400.css";
 import "@fontsource/noto-nastaliq-urdu/700.css";
 import "./globals.css";
 import LangProvider from "@/components/LangProvider";
 
 export const metadata = {
-  title: "Anas bin Nazar",
+  title: "MadrasaHub",
   icons: { icon: "/logo.jpeg" },
 };
 

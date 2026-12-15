@@ -150,3 +150,78 @@ export const Madrasa = models.Madrasa || model("Madrasa", madrasaSchema);
 export const User = models.User || model("User", userSchema);
 export const ClassRoom = models.ClassRoom || model("ClassRoom", classSchema);
 export const Student = models.Student || model("Student", studentSchema);
+
+// ---------- Fees aur Salary ki adaigi ----------
+const paymentSchema = new Schema(
+  {
+    madrasa: ref("Madrasa"),
+    kind: { type: String, enum: ["fee", "salary"], required: true },
+    person: { type: Schema.Types.ObjectId, required: true }, // student ya teacher
+    personName: text,
+    month: { type: String, required: true }, // 2026-12
+    amount: { type: Number, required: true, min: 1 },
+  },
+  { timestamps: true }
+);
+paymentSchema.index({ kind: 1, person: 1, month: 1 }, { unique: true });
+paymentSchema.index({ madrasa: 1, month: 1 });
+
+// ---------- Hifz progress ----------
+const hifzSchema = new Schema(
+  {
+    madrasa: ref("Madrasa"),
+    student: ref("Student"),
+    date: { type: String, required: true },
+    sabaq: text,
+    sabqi: text,
+    manzil: text,
+    quality: { type: String, enum: ["excellent", "good", "weak"], default: "good" },
+    note: text,
+  },
+  { timestamps: true }
+);
+hifzSchema.index({ student: 1, date: 1 }, { unique: true });
+
+// ---------- Exam result ----------
+const resultSchema = new Schema(
+  {
+    madrasa: ref("Madrasa"),
+    student: ref("Student"),
+    exam: must,
+    subject: must,
+    total: { type: Number, required: true, min: 1 },
+    obtained: { type: Number, required: true, min: 0 },
+  },
+  { timestamps: true }
+);
+resultSchema.index({ student: 1, exam: 1, subject: 1 }, { unique: true });
+
+// ---------- Atiyat aur kharch ----------
+const entrySchema = new Schema(
+  {
+    madrasa: ref("Madrasa"),
+    type: { type: String, enum: ["donation", "expense"], required: true },
+    fund: { type: String, enum: ["general", "zakat"], default: "general" },
+    title: must, // dene wale ka naam ya kharch ki tafseel
+    amount: { type: Number, required: true, min: 1 },
+    date: { type: String, required: true },
+  },
+  { timestamps: true }
+);
+entrySchema.index({ madrasa: 1, date: -1 });
+
+// ---------- Elaan ----------
+const noticeSchema = new Schema(
+  {
+    madrasa: ref("Madrasa"),
+    title: must,
+    message: { type: String, trim: true, required: true, maxlength: 1000 },
+  },
+  { timestamps: true }
+);
+
+export const Payment = models.Payment || model("Payment", paymentSchema);
+export const HifzLog = models.HifzLog || model("HifzLog", hifzSchema);
+export const Result = models.Result || model("Result", resultSchema);
+export const Entry = models.Entry || model("Entry", entrySchema);
+export const Notice = models.Notice || model("Notice", noticeSchema);

@@ -414,7 +414,7 @@ export default function Students({ fixedClassId }) {
   return (
     <div className="space-y-5">
       {/* Class Information */}
-      <section className="card banner">
+      <section className="border-l-4 border-orange-500 bg-orange-50 p-4">
         <h2>
           {current ? (
             <>

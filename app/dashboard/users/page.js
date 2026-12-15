@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LangProvider";
-import { Form, Table, Badge, Loading } from "@/components/ui";
+import { Form, Table, Badge, Loading, ErrorBox } from "@/components/ui";
 import { useService } from "@/hooks/mydone.js";
 import { userService } from "@/services/apiservice";
 
@@ -145,22 +145,18 @@ export default function Users() {
 
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold">Teachers</h2>
+        <h2 className="text-xl text-orange-500 font-bold">{t("teachers")}</h2>
 
         <button
           onClick={openModal}
-          className="rounded-lg bg-orange-500 p-2"
+          className="rounded-lg  px-5 py-2.5  bg-orange-500 transition"
         >
-          + Add Teacher
+          + {t("addTeacher")}
         </button>
       </div>
 
       {/* Error */}
-      {(actionError || error) && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-          {actionError || error}
-        </p>
-      )}
+      <ErrorBox code={actionError || error} />
 
       {/* Table */}
       <Table
@@ -175,11 +171,11 @@ export default function Users() {
             <bdi key="s" dir="ltr">Rs {(u.salary || 0).toLocaleString("en-PK")}</bdi>,
             <Badge key="b" on={u.enabled} />,
             <div className="row" key="a">
-              <button className="border-orange-600 border p-2 text-orange-500 rounded-xl" onClick={() => openEdit(u)}>
+              <button className="p-2 border rounded-xl border-orange-500 text-orange-500 hover:bg-orange-500 hover:text-white" onClick={() => openEdit(u)}>
                 {t("edit")}
               </button>
               <button
-                className={"p-2 rounded-xl " + (u.enabled ? "bg-orange-500" : "")}
+                className={"btn " + (u.enabled ? "danger" : "")}
                 onClick={() => toggle(u)}
               >
                 {t(u.enabled ? "disable" : "enable")}
@@ -197,7 +193,7 @@ export default function Users() {
 
             <div className="mb-6 flex items-center justify-between">
               <h3 className="text-xl font-bold text-gray-800">
-                {editing ? "Edit Teacher" : "Add Teacher"}
+                {t(editing ? "editTeacher" : "addTeacher")}
               </h3>
 
               <button

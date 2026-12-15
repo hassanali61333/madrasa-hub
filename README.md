@@ -22,4 +22,15 @@ Naya madrasa register hote hi enabled hota hai.
 Super Admin ban jane ke baad `.env.local` mein password badalne se purana password nahi badalta.
 
 ## Live karne se pehle
-Login par rate limiting, email verification aur password reset abhi shamil nahi.
+Login par ek email se 10 minute mein 10 koshish ki had hai (server memory mein). Email verification aur password reset abhi shamil nahi.
+
+## Features
+- Classes, students (dakhla form, picture), teachers (picture, salary)
+- Fees: mahine ke hisab se total, jama, baqi, raseed print
+- Salary ki adaigi ka record
+- Hisab kitab: atiyat aur kharch, zakat ka alag hisab
+- Hifz progress: sabaq, sabqi, manzil
+- Exam ke numbers aur result card
+- Elaan, password badalna, English / Urdu
+
+Teachers: hifz aur result likh sakte hain; fees aur hisab sirf admin dekhta hai.
