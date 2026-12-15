@@ -461,7 +461,7 @@ export default function Students({ fixedClassId }) {
           />
         </div>
         {isAdmin && (
-          <button className="btn" onClick={openAdd}>
+          <button className=" bg-orange-500 p-3 rounded-xl" onClick={openAdd}>
             + {t("addStudent")}
           </button>
         )}
@@ -470,7 +470,7 @@ export default function Students({ fixedClassId }) {
       <ErrorBox code={actionError || students.error} />
 
       {/* Students Table */}
-      <Table
+      <Table  
         heads={[
           "photo",
           "rollNo",
@@ -488,7 +488,7 @@ export default function Students({ fixedClassId }) {
           cells: [
             s.image ? (
               <img
-                key="img"
+                key="img"  
                 src={s.image}
                 alt={s.name}
                 className="h-10 w-10 rounded-full border border-gray-200 object-cover"
@@ -512,10 +512,10 @@ export default function Students({ fixedClassId }) {
             ...(isAdmin
               ? [
                   <div className="row" key="a">
-                    <button className="btn ghost" onClick={() => openEdit(s)}>
+                    <button className="border-orange-600 border p-2 text-orange-500 rounded-xl" onClick={() => openEdit(s)}>
                       {t("edit")}
                     </button>
-                    <button className="btn danger" onClick={() => remove(s)}>
+                    <button className="p-2 bg-orange-500 text-white rounded-xl" onClick={() => remove(s)}>
                       {t("delete")}
                     </button>
                   </div>,

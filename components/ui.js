@@ -65,7 +65,7 @@ export function Table({ heads, rows }) {
   return (
     <div className="scroll">
       <table>
-        <thead><tr>{heads.map((h) => <th key={h}>{t(h)}</th>)}</tr></thead>
+        <thead><tr className="text-orange-500">{heads.map((h) => <th key={h}>{t(h)}</th>)}</tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.key}>{r.cells.map((c, i) => <td key={i}>{c}</td>)}</tr>

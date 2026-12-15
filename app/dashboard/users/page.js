@@ -149,7 +149,7 @@ export default function Users() {
 
         <button
           onClick={openModal}
-          className="rounded-lg bg-emerald-600 px-5 py-2.5 text-white hover:bg-emerald-700 transition"
+          className="rounded-lg bg-orange-500 p-2"
         >
           + Add Teacher
         </button>
@@ -175,11 +175,11 @@ export default function Users() {
             <bdi key="s" dir="ltr">Rs {(u.salary || 0).toLocaleString("en-PK")}</bdi>,
             <Badge key="b" on={u.enabled} />,
             <div className="row" key="a">
-              <button className="btn ghost" onClick={() => openEdit(u)}>
+              <button className="border-orange-600 border p-2 text-orange-500 rounded-xl" onClick={() => openEdit(u)}>
                 {t("edit")}
               </button>
               <button
-                className={"btn " + (u.enabled ? "danger" : "")}
+                className={"p-2 rounded-xl " + (u.enabled ? "bg-orange-500" : "")}
                 onClick={() => toggle(u)}
               >
                 {t(u.enabled ? "disable" : "enable")}

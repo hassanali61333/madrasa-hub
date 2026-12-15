@@ -7,7 +7,7 @@ import "./globals.css";
 import LangProvider from "@/components/LangProvider";
 
 export const metadata = {
-  title: "MadrasaHub",
+  title: "Anas bin Nazar",
   icons: { icon: "/logo.jpeg" },
 };
 
