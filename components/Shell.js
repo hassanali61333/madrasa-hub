@@ -19,6 +19,7 @@ export default function Shell({ user, children }) {
         ["/dashboard", "overview"],
         ["/dashboard/classes", "classes"],
         ["/dashboard/students", "students"],
+
         ...(user.role === "admin"
           ? [
               ["/dashboard/users", "teachers"],
@@ -31,6 +32,10 @@ export default function Shell({ user, children }) {
         // ["/dashboard/results", "results"],
         ["/dashboard/notices", "notices"],
         ["/dashboard/account", "changePassword"],
+        ["/dashboard/admission", "information"],
+        ["/dashboard/admission/add", "addProgram"],
+
+
       ];
 
   async function logout() {

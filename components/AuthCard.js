@@ -38,6 +38,13 @@ export default function AuthCard({ mode }) {
 
       {/* Language toggle */}
       <div className="absolute end-4 top-4 z-20 [&_.lang]:border-orange-500 [&_.lang_button]:text-orange-700 [&_.lang_button.on]:bg-orange-700 [&_.lang_button.on]:text-white">
+
+        <button
+          onClick={() => (window.location.href = "/chat")}
+          className="rounded-lg bg-orange-600 px-4 py-2 font-semibold text-white hover:bg-orange-700"
+        >
+          Chat with Assistant
+        </button>
         <LangToggle />
       </div>
 

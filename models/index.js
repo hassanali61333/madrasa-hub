@@ -220,6 +220,50 @@ const noticeSchema = new Schema(
   { timestamps: true }
 );
 
+const schema = new mongoose.Schema(
+  {
+    // Bunyadi maloomat
+    name: { type: String, required: true, unique: true },
+    category: String, // Hifz, Nazra, Dars-e-Nizami...
+    description: String,
+    duration: String,
+    gender: { type: String, enum: ["Boys", "Girls", "Both"], default: "Both" },
+    timing: String,
+    seats: Number,
+
+    // Ahliyat
+    eligibility: String,
+    ageLimit: String,
+    documents: [String],
+
+    // Fees (Rs.)
+    admissionFee: { type: Number, default: 0 },
+    monthlyFee: { type: Number, default: 0 },
+    hostelAvailable: { type: Boolean, default: false },
+    hostelFee: { type: Number, default: 0 },
+    scholarship: String,
+
+    // Tareekhein
+    applyStartDate: Date,
+    lastDate: Date,
+    testDate: Date,
+    classStartDate: Date,
+
+    // Apply aur rabta
+    howToApply: String,
+    contactPhone: String,
+    email: String,
+    address: String,
+
+    isActive: { type: Boolean, default: true },
+  },
+  { timestamps: true }
+);
+
+// models/index.js
+export const AdmissionProgram =
+  mongoose.models.AdmissionProgram ||
+  mongoose.model("AdmissionProgram", schema);
 export const Payment = models.Payment || model("Payment", paymentSchema);
 export const HifzLog = models.HifzLog || model("HifzLog", hifzSchema);
 export const Result = models.Result || model("Result", resultSchema);
