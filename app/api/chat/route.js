@@ -32,7 +32,7 @@ export async function POST(req) {
       model: "gemini-3.5-flash-lite",
       contents: question,
       config: {
-        systemInstruction: `Tum Madrassa Hub ke admission assistant ho.
+        systemInstruction: `Tum Anas bin Nazar ke assistant ho.
 Sirf neeche diye data se jawab do, apni taraf se kuch na banao.
 Jawab data mein na ho to kaho: "Yeh maloomat mojood nahi, office se rabta karein."
 User jis zaban aur script mein pooche, usi mein mukhtasar jawab do.
