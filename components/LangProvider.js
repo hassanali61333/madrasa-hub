@@ -20,9 +20,9 @@ export default function LangProvider({ initial, children }) {
 export function LangToggle() {
   const { lang, change } = useLang();
   return (
-    <div className="lang" dir="ltr">
-      <button type="button" className={lang === "en" ? "on" : ""} onClick={() => change("en")}>English</button>
-      <button type="button" className={lang === "ur" ? "on" : ""} onClick={() => change("ur")}>اردو</button>
+    <div className="lang bg-orange-500 " dir="ltr">
+      <button type="button" className={lang === "en" ? "on" : ""} onClick={() => change("en")}> <span className="text-black">English</span></button>
+      <button type="button"   className={lang === "ur" ? "on" : "" } onClick={() => change("ur")}><span className="text-black">اردو</span></button>
     </div>
   );
 }

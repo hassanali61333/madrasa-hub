@@ -32,7 +32,7 @@ export default function Shell({ user, children }) {
         // ["/dashboard/results", "results"],
         ["/dashboard/notices", "notices"],
         ["/dashboard/account", "changePassword"],
-        ["/dashboard/admission", "information"],
+        ["/dashboard/admission", "Department"],
         ["/dashboard/admission/add", "addProgram"],
 
 
